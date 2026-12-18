@@ -115,8 +115,8 @@ function showToast(msg){ state.toast=msg; render(); const toast=state.toast;setT
 let draft=null;
 let backendPromise;
 async function backend(){
-  if(!window.BDC_CONFIG || !window.BDC_CONFIG.firebase?.apiKey || !window.BDC_CONFIG.privacy?.controller || !window.BDC_CONFIG.privacy?.contact || !window.BDC_CONFIG.privacy?.retention){
-    throw new Error('Sistema em configuração. O envio de dados e o painel estão indisponíveis.');
+  if(!adminConfigured()){
+    throw new Error('Sistema em configuração. O painel está indisponível.');
   }
   if(!backendPromise) backendPromise=import('./firebase-backend.js').then(m=>m.connect(window.BDC_CONFIG.firebase)).catch(e=>{backendPromise=null; throw e;});
   return backendPromise;
@@ -132,7 +132,8 @@ async function changeCandidate(c,patch){
     render();
   }catch(e){ showToast('Alteração não salva. Confira a conexão e sua permissão.'); }
 }
-function configured(){return !!(window.BDC_CONFIG?.firebase?.apiKey && window.BDC_CONFIG?.firebase?.projectId && window.BDC_CONFIG?.privacy?.controller && window.BDC_CONFIG?.privacy?.contact && window.BDC_CONFIG?.privacy?.retention);}
+function adminConfigured(){return !!(window.BDC_CONFIG?.firebase?.apiKey && window.BDC_CONFIG?.firebase?.projectId);}
+function configured(){return !!(adminConfigured() && window.BDC_CONFIG?.privacy?.controller && window.BDC_CONFIG?.privacy?.contact && window.BDC_CONFIG?.privacy?.retention);}
 function privacyNotice(){
   const p=window.BDC_CONFIG?.privacy||{};
   return `<details class="notice"><summary>Privacidade e uso dos dados</summary>
@@ -940,6 +941,7 @@ function bindEvents(){
     const btn=s('btn-submit'); if(btn.disabled)return;
     btn.disabled=true; btn.textContent='Enviando...';
     try{
+      if(!configured()) throw new Error('O envio de currículos está temporariamente indisponível até a conclusão da configuração de privacidade.');
       const data=structuredClone(state.form);
       delete data._pecasOutroFlag; delete data._maquinasOutroFlag;
       const code=await (await backend()).submit(data);
@@ -961,8 +963,8 @@ function bindEvents(){
       setState({view:'admin',admin:true,adminList:list,adminView:'dashboard'});
       return;
     } catch(e){
-      if(configured()){try{await (await backend()).logout();}catch{}}
-      s('admin-error').textContent = configured()?'Acesso negado ou indisponível. Confira suas credenciais e autorização.':e.message;
+      if(adminConfigured()){try{await (await backend()).logout();}catch{}}
+      s('admin-error').textContent = adminConfigured()?'Acesso negado ou indisponível. Confira suas credenciais e autorização.':e.message;
       s('admin-error').style.display='block';
     } finally {
       if(s('btn-admin-login')){ btn.disabled=false; btn.textContent='Entrar'; }

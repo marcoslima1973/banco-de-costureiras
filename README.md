@@ -2,7 +2,7 @@
 
 Aplicação web em português de cadastro de costureiras. O protótipo HTML original foi convertido em site estático com Firebase Authentication e Cloud Firestore. Não exige Next.js, servidor de API nem chave privada de IA.
 
-**Estado em 18/12/2026:** GitHub Pages publicado, aplicativo Web registrado e Firestore Standard criado no projeto lucro-app-f1e16 (Spark, São Paulo). A configuração pública do SDK está preenchida. Os provedores E-mail/senha e Anônimo estão ativados. Coleta real bloqueada até concluir regras, privacidade e testes.
+**Estado em 18/12/2026:** GitHub Pages publicado, aplicativo Web registrado e Firestore Standard criado no projeto lucro-app-f1e16 (Spark, São Paulo). A configuração pública do SDK está preenchida. Os provedores E-mail/senha e Anônimo estão ativados. Regras publicadas e acesso administrativo independente da configuração da política pública. Coleta real bloqueada até confirmar um canal de privacidade não pessoal e concluir testes. O Gmail administrativo não é publicado no código.
 
 ## 1. Firebase
 - Console: https://console.firebase.google.com/ . Projeto existente autorizado: lucro-app-f1e16, aplicativo Web banco-de-costureiras. Cloud Firestore criado em São Paulo, separado do Realtime Database anterior. Não altere o Realtime Database ou suas regras. Authentication é compartilhado no projeto: revise as regras do Realtime Database antes de ativar novos provedores, em particular o anônimo. Confirme a região e o plano antes de criar o banco; não habilite faturamento sem aprovação.
