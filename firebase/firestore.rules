@@ -7,6 +7,8 @@ service cloud.firestore {
     function isAuthenticated() { return request.auth != null; }
     function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
     function isAnonymous() { return isAuthenticated() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    // Bloqueio de cadastros na camada de dados, até a aprovação da privacidade.
+    function registrationOpen() { return get(/databases/$(database)/documents/bdc_config/publicacao).data.ativo == true; }
     function isAdmin() {
       return isAuthenticated() && !isAnonymous() &&
         get(/databases/$(database)/documents/bdc_administradores/$(request.auth.uid)).data.ativo == true;
@@ -135,18 +137,18 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
     match /bdc_candidatas/{uid} {
-      allow create: if isOwner(uid) && isAnonymous() && validCreate(request.resource.data,uid) && existsAfter(/databases/$(database)/documents/bdc_detalhes/$(uid)) && !exists(/databases/$(database)/documents/bdc_detalhes/$(uid)) && existsAfter(/databases/$(database)/documents/bdc_historicos/$(uid)) && !exists(/databases/$(database)/documents/bdc_historicos/$(uid));
+      allow create: if registrationOpen() && isOwner(uid) && isAnonymous() && validCreate(request.resource.data,uid) && existsAfter(/databases/$(database)/documents/bdc_detalhes/$(uid)) && !exists(/databases/$(database)/documents/bdc_detalhes/$(uid)) && existsAfter(/databases/$(database)/documents/bdc_historicos/$(uid)) && !exists(/databases/$(database)/documents/bdc_historicos/$(uid));
       allow read, delete: if isAdmin();
       allow update: if isAdmin() && adminUpdate();
     }
     match /bdc_detalhes/{uid} {
-      allow create: if isOwner(uid) && isAnonymous() && validDetalhes(request.resource.data) &&
+      allow create: if registrationOpen() && isOwner(uid) && isAnonymous() && validDetalhes(request.resource.data) &&
         existsAfter(/databases/$(database)/documents/bdc_candidatas/$(uid)) && !exists(/databases/$(database)/documents/bdc_candidatas/$(uid));
       allow read, delete: if isAdmin();
       allow update: if false;
     }
     match /bdc_historicos/{uid} {
-      allow create: if isOwner(uid) && isAnonymous() && validHistorico(request.resource.data) &&
+      allow create: if registrationOpen() && isOwner(uid) && isAnonymous() && validHistorico(request.resource.data) &&
         existsAfter(/databases/$(database)/documents/bdc_candidatas/$(uid)) && !exists(/databases/$(database)/documents/bdc_candidatas/$(uid));
       allow read, delete: if isAdmin(); allow update: if false;
     }

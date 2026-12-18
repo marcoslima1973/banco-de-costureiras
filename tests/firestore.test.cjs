@@ -16,6 +16,9 @@ function data(uid){return {...structuredClone(empty),personal:{nome:'Candidata f
  const ref=(db,id='candidate')=>doc(db,'bdc_candidatas',id);
  const core=["personal", "endereco", "foto", "pecas", "maquinas", "perfil", "tempoFaixa", "tempoAnos", "consentDados", "consentContato", "code", "status", "favorito", "anotacoes", "avaliacao", "createdAt", "updatedAt"];
  const create=(db,uid,obj)=>{const a={},b={},h={};for(const [k,v] of Object.entries(obj)){(core.includes(k)?a:['empregos','referencias'].includes(k)?h:b)[k]=v;}const batch=writeBatch(db);batch.set(ref(db,uid),a);batch.set(doc(db,'bdc_detalhes',uid),b);batch.set(doc(db,'bdc_historicos',uid),h);return batch.commit();};
+ await assertFails(create(anon,'candidate',data('candidate')));
+ await assertFails(setDoc(doc(anon,'bdc_config','publicacao'),{ativo:true}));
+ await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'bdc_config','publicacao'),{ativo:true});});
  await assertSucceeds(create(anon,'candidate',data('candidate')));
  await assertFails(getDoc(ref(anon)));
  await assertFails(getDoc(ref(anon2)));
