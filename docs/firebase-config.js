@@ -7,5 +7,5 @@ window.BDC_CONFIG = {
     messagingSenderId: "402906409011",
     appId: "1:402906409011:web:e0ff03993fbbde5ff61b46"
   },
-  privacy: { controller: "Marcos Lima", contact: "", retention: "12 meses" }
+  privacy: { controller: "Marcos Lima", contact: "marcos@3xrepresentacoes.com.br", retention: "12 meses" }
 };
