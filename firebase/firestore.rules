@@ -1,15 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // candidatas: 1 doc por UID anônimo; campos de currículo e fotografia privados;
-    // administradores: lista provisionada exclusivamente no console por proprietário
+    // bdc_candidatas: 1 doc por UID anônimo; campos de currículo e fotografia privados;
+    // bdc_administradores: lista provisionada exclusivamente no console por proprietário
     // ou Admin SDK. O cliente nunca concede funções administrativas.
     function isAuthenticated() { return request.auth != null; }
     function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
     function isAnonymous() { return isAuthenticated() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
     function isAdmin() {
       return isAuthenticated() && !isAnonymous() &&
-        get(/databases/$(database)/documents/administradores/$(request.auth.uid)).data.ativo == true;
+        get(/databases/$(database)/documents/bdc_administradores/$(request.auth.uid)).data.ativo == true;
     }
     function text(s,n) { return s is string && s.size() <= n; }
     function shape(m,keys) { return m.keys().hasOnly(keys) && m.size() == keys.size(); }
@@ -130,24 +130,24 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','favorito','anotacoes','avaliacao','updatedAt']) &&
         request.resource.data.updatedAt == request.time && validMeta(request.resource.data);
     }
-    match /administradores/{uid} {
+    match /bdc_administradores/{uid} {
       allow get: if isOwner(uid) && !isAnonymous();
       allow list, create, update, delete: if false;
     }
-    match /candidatas/{uid} {
-      allow create: if isOwner(uid) && isAnonymous() && validCreate(request.resource.data,uid) && existsAfter(/databases/$(database)/documents/detalhes/$(uid)) && !exists(/databases/$(database)/documents/detalhes/$(uid)) && existsAfter(/databases/$(database)/documents/historicos/$(uid)) && !exists(/databases/$(database)/documents/historicos/$(uid));
+    match /bdc_candidatas/{uid} {
+      allow create: if isOwner(uid) && isAnonymous() && validCreate(request.resource.data,uid) && existsAfter(/databases/$(database)/documents/bdc_detalhes/$(uid)) && !exists(/databases/$(database)/documents/bdc_detalhes/$(uid)) && existsAfter(/databases/$(database)/documents/bdc_historicos/$(uid)) && !exists(/databases/$(database)/documents/bdc_historicos/$(uid));
       allow read, delete: if isAdmin();
       allow update: if isAdmin() && adminUpdate();
     }
-    match /detalhes/{uid} {
+    match /bdc_detalhes/{uid} {
       allow create: if isOwner(uid) && isAnonymous() && validDetalhes(request.resource.data) &&
-        existsAfter(/databases/$(database)/documents/candidatas/$(uid)) && !exists(/databases/$(database)/documents/candidatas/$(uid));
+        existsAfter(/databases/$(database)/documents/bdc_candidatas/$(uid)) && !exists(/databases/$(database)/documents/bdc_candidatas/$(uid));
       allow read, delete: if isAdmin();
       allow update: if false;
     }
-    match /historicos/{uid} {
+    match /bdc_historicos/{uid} {
       allow create: if isOwner(uid) && isAnonymous() && validHistorico(request.resource.data) &&
-        existsAfter(/databases/$(database)/documents/candidatas/$(uid)) && !exists(/databases/$(database)/documents/candidatas/$(uid));
+        existsAfter(/databases/$(database)/documents/bdc_candidatas/$(uid)) && !exists(/databases/$(database)/documents/bdc_candidatas/$(uid));
       allow read, delete: if isAdmin(); allow update: if false;
     }
     match /{document=**} { allow read, write: if false; }

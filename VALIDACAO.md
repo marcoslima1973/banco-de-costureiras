@@ -20,3 +20,8 @@ Site estático compatível com publicação da pasta docs no GitHub Pages. Integ
 - Criar ou autorizar repositório dedicado no GitHub; conta marcoslima1973 identificada, mas não havia repositório específico acessível, e a criação via interface web exige login.
 - Informar os dados da política de privacidade, aprovar região/plano, publicar regras, configurar Auth e conta administrativa, fazer deploy e verificar HTTPS e cadastro real com registro sintético.
 - Regras são um protótipo sólido testado localmente, não garantia absoluta de segurança. Revisar configuração de produção, política de retenção e antiabuso. Sem auditoria integral, sem recuperação de cadastro por link e sem atualização autônoma pela candidata. Busca usa correspondência heurística de critérios profissionais, não IA externa.
+
+## Atualização — integração ao projeto existente
+- Firebase: projeto lucro-app-f1e16, Spark, novo Cloud Firestore Standard (default) em southamerica-east1, modo de produção (nega acesso por padrão), e app Web banco-de-costureiras registrados no console. Realtime Database anterior não foi alterado.
+- Coleções isoladas com prefixo bdc_; 30 asserções de segurança passaram novamente no emulador.
+- Configuração pública do SDK preenchida; Auth e regras definitivas ainda pendentes. Antes de ampliar Auth, revisar regras do Realtime Database, que compartilha a identidade Firebase do projeto. A coleta real permanece bloqueada.

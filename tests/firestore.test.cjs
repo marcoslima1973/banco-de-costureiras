@@ -7,24 +7,24 @@ function data(uid){return {...structuredClone(empty),personal:{nome:'Candidata f
 (async()=>{
  const env=await initializeTestEnvironment({projectId:'demo-bdc',firestore:{rules:fs.readFileSync(path.join(root,'firebase/firestore.rules'),'utf8')}});
  try{
- await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'administradores','admin'),{ativo:true});});
+ await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'bdc_administradores','admin'),{ativo:true});});
  const anon=env.authenticatedContext('candidate',{firebase:{sign_in_provider:'anonymous'}}).firestore();
  const anon2=env.authenticatedContext('other',{firebase:{sign_in_provider:'anonymous'}}).firestore();
  const admin=env.authenticatedContext('admin',{firebase:{sign_in_provider:'password'}}).firestore();
  const ordinary=env.authenticatedContext('ordinary',{firebase:{sign_in_provider:'password'}}).firestore();
  const publicdb=env.unauthenticatedContext().firestore();
- const ref=(db,id='candidate')=>doc(db,'candidatas',id);
+ const ref=(db,id='candidate')=>doc(db,'bdc_candidatas',id);
  const core=["personal", "endereco", "foto", "pecas", "maquinas", "perfil", "tempoFaixa", "tempoAnos", "consentDados", "consentContato", "code", "status", "favorito", "anotacoes", "avaliacao", "createdAt", "updatedAt"];
- const create=(db,uid,obj)=>{const a={},b={},h={};for(const [k,v] of Object.entries(obj)){(core.includes(k)?a:['empregos','referencias'].includes(k)?h:b)[k]=v;}const batch=writeBatch(db);batch.set(ref(db,uid),a);batch.set(doc(db,'detalhes',uid),b);batch.set(doc(db,'historicos',uid),h);return batch.commit();};
+ const create=(db,uid,obj)=>{const a={},b={},h={};for(const [k,v] of Object.entries(obj)){(core.includes(k)?a:['empregos','referencias'].includes(k)?h:b)[k]=v;}const batch=writeBatch(db);batch.set(ref(db,uid),a);batch.set(doc(db,'bdc_detalhes',uid),b);batch.set(doc(db,'bdc_historicos',uid),h);return batch.commit();};
  await assertSucceeds(create(anon,'candidate',data('candidate')));
  await assertFails(getDoc(ref(anon)));
  await assertFails(getDoc(ref(anon2)));
- await assertFails(getDocs(collection(publicdb,'candidatas')));
- await assertFails(getDocs(collection(ordinary,'candidatas')));
+ await assertFails(getDocs(collection(publicdb,'bdc_candidatas')));
+ await assertFails(getDocs(collection(ordinary,'bdc_candidatas')));
  await assertFails(create(anon2,'candidate',data('candidate')));
  await assertFails(updateDoc(ref(anon),{favorito:true,updatedAt:serverTimestamp()}));
  await assertFails(deleteDoc(ref(anon)));
- await assertFails(setDoc(doc(ordinary,'administradores','ordinary'),{ativo:true}));
+ await assertFails(setDoc(doc(ordinary,'bdc_administradores','ordinary'),{ativo:true}));
  await assertFails(setDoc(doc(anon,'meta','counter'),{value:10}));
  await assertFails(create(anon2,'other',{...data('other'),consentDados:false}));
  await assertFails(create(anon2,'other',{...data('other'),status:'Contratada'}));
@@ -34,20 +34,20 @@ function data(uid){return {...structuredClone(empty),personal:{nome:'Candidata f
  await assertFails(create(anon2,'other',{...data('other'),maquinas:{'Reta industrial':'malicioso'}}));
  await assertFails(create(anon2,'other',{...data('other'),empregos:[{empresa:'malicioso'}]}));
  await assertFails(create(anon2,'other',{...data('other'),createdAt:new Date()}));
- await assertSucceeds(getDoc(doc(admin,'administradores','admin')));
- const result=await assertSucceeds(getDocs(collection(admin,'candidatas')));assert.equal(result.size,1);
+ await assertSucceeds(getDoc(doc(admin,'bdc_administradores','admin')));
+ const result=await assertSucceeds(getDocs(collection(admin,'bdc_candidatas')));assert.equal(result.size,1);
  await assertSucceeds(updateDoc(ref(admin),{status:'Em análise',favorito:true,avaliacao:{qualidade:5},anotacoes:[{texto:'Teste',admin:'admin@example.invalid',data:'2026-12-18T00:00:00.000Z'}],updatedAt:serverTimestamp()}));
  await assertFails(updateDoc(ref(admin),{status:'invalido',updatedAt:serverTimestamp()}));
  await assertFails(updateDoc(ref(admin),{avaliacao:{qualidade:6},updatedAt:serverTimestamp()}));
  await assertFails(updateDoc(ref(admin),{personal:{nome:'mudança'},updatedAt:serverTimestamp()}));
  await assertFails(updateDoc(ref(admin),{createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
- await assertFails(getDocs(collection(anon,'detalhes')));
- await assertFails(getDoc(doc(ordinary,'detalhes','candidate')));
+ await assertFails(getDocs(collection(anon,'bdc_detalhes')));
+ await assertFails(getDoc(doc(ordinary,'bdc_detalhes','candidate')));
  const maxJobs=Array.from({length:3},()=>({empresa:'Confecção fictícia',responsavel:'',telefone:'',cidade:'Cariacica',funcao:'Costureira',dataEntrada:'2020-01-01',dataSaida:'',atual:true,atividades:'Costura',maquinasUsadas:['Reta industrial']}));
  const maxRefs=Array.from({length:2},()=>({nome:'Referência fictícia',empresa:'Teste',cargo:'',telefone:''}));
  await assertSucceeds(create(anon2,'other',{...data('other'),empregos:maxJobs,referencias:maxRefs,faccaoQuais:['Reta industrial']}));
  await assertSucceeds(updateDoc(ref(admin),{anotacoes:Array.from({length:5},(_,i)=>({texto:'Teste '+i,admin:'admin@example.invalid',data:'2026-12-18T00:00:00.000Z'})),updatedAt:serverTimestamp()}));
- const del=writeBatch(admin);del.delete(ref(admin));del.delete(doc(admin,'detalhes','candidate'));del.delete(doc(admin,'historicos','candidate'));await assertSucceeds(del.commit());
+ const del=writeBatch(admin);del.delete(ref(admin));del.delete(doc(admin,'bdc_detalhes','candidate'));del.delete(doc(admin,'bdc_historicos','candidate'));await assertSucceeds(del.commit());
  console.log('PASS: testes de autorização, schema e administração no emulador Firestore.');
  }finally{await env.cleanup();}
 })().catch(e=>{console.error(e);process.exit(1)});

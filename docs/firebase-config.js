@@ -1,6 +1,11 @@
-// Preencha APENAS os dados do SDK Web do Firebase. Não coloque senhas,
-// tokens, chaves de serviço, arquivos JSON de service account ou chaves privadas.
+// Configuração pública do SDK Web (não inclui credenciais administrativas).
 window.BDC_CONFIG = {
-  firebase: { apiKey: "", authDomain: "", projectId: "", appId: "", messagingSenderId: "" },
+  firebase: {
+    apiKey: "AIzaSyDvNQeenjBeI07bkN3vURhiEsyLDPDoEP8",
+    authDomain: "lucro-app-f1e16.firebaseapp.com",
+    projectId: "lucro-app-f1e16",
+    messagingSenderId: "402906409011",
+    appId: "1:402906409011:web:e0ff03993fbbde5ff61b46"
+  },
   privacy: { controller: "", contact: "", retention: "12 meses" }
 };
