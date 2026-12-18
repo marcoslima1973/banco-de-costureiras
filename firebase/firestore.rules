@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // candidatas: 1 doc por UID anônimo; campos de currículo e fotografia privados;
+    // administradores: lista provisionada exclusivamente no console por proprietário
+    // ou Admin SDK. O cliente nunca concede funções administrativas.
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    function isAnonymous() { return isAuthenticated() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function isAdmin() {
+      return isAuthenticated() && !isAnonymous() &&
+        get(/databases/$(database)/documents/administradores/$(request.auth.uid)).data.ativo == true;
+    }
+    function text(s,n) { return s is string && s.size() <= n; }
+    function shape(m,keys) { return m.keys().hasOnly(keys) && m.size() == keys.size(); }
+    function allowedList(l,values) { return l is list && l.size() <= values.size() && l.toSet().hasOnly(values.toSet()); }
+    function optionalDate(s) { return text(s,10) && (s == '' || s.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')); }
+    function optionalNumber(s,n) { return text(s,n) && (s == '' || s.matches('[0-9]+([.][0-9]{1,2})?')); }
+    function validPersonal(d) {
+      return shape(d, ["nome", "nascimento", "telefone", "email"]) &&
+      text(d.nome,120) && d.nome.size() >= 3 && optionalDate(d.nascimento) &&
+      text(d.telefone,16) && d.telefone.matches('[(][0-9]{2}[)] [0-9]{4,5}-[0-9]{4}') &&
+      text(d.email,160);
+    }
+    function validEndereco(d) {
+      return shape(d, ["cep", "rua", "numero", "complemento", "bairro", "cidade", "uf"]) &&
+      text(d.cep,9) && d.cep.matches('[0-9]{5}-[0-9]{3}') &&
+      text(d.rua, 120) &&
+      text(d.numero, 30) &&
+      text(d.complemento, 120) &&
+      text(d.bairro, 120) &&
+      text(d.cidade, 120) &&
+      text(d.uf, 2) &&
+      d.rua.size() > 0 && d.numero.size() > 0 && d.bairro.size() > 0 && d.cidade.size() > 0 &&
+      d.uf in ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
+    }
+    function validPecas(m) {
+      return m is map && m.keys().hasOnly(["Modinha / moda feminina", "Uniformes", "Jalecos", "Scrubs / pijamas cirúrgicos", "Hospitalar", "Moda íntima", "Moda praia", "Moda infantil", "Moda masculina", "Camisetas", "Calças", "Bermudas / shorts", "Vestidos", "Saias", "Blusas", "Malha", "Tecido plano", "Ajustes e reformas"]) && m.values().toSet().hasOnly(["", "Básico", "Intermediário", "Avançado", "Especialista"]);
+    }
+    function validMaquinas(m) {
+      return m is map && m.keys().hasOnly(["Reta industrial", "Overlock", "Interlock", "Galoneira", "Colarete", "Colarete refiladeira", "Elastiqueira", "Duas agulhas", "Ombro a ombro", "Cortar viés", "Caseadeira", "Botoneira", "Travete", "Zig-zag industrial", "Doméstica", "Máquina de corte"]) && m.values().toSet().hasOnly(["", "Básico", "Intermediário", "Avançado", "Especialista"]);
+    }
+    function validEmprego(d) {
+      return shape(d, ["empresa", "responsavel", "telefone", "cidade", "funcao", "dataEntrada", "dataSaida", "atual", "atividades", "maquinasUsadas"]) &&
+      text(d.empresa, 120) &&
+      text(d.responsavel, 120) &&
+      text(d.telefone, 16) &&
+      text(d.cidade, 120) &&
+      text(d.atividades, 500) &&
+      d.funcao in ["", "Costureira de produção", "Costureira", "Pilotista", "Modelista", "Encarregada", "Auxiliar de costura", "Outra"] && optionalDate(d.dataEntrada) && optionalDate(d.dataSaida) &&
+      d.atual is bool && allowedList(d.maquinasUsadas,["Reta industrial", "Overlock", "Interlock", "Galoneira", "Colarete", "Colarete refiladeira", "Elastiqueira", "Duas agulhas", "Ombro a ombro", "Cortar viés", "Caseadeira", "Botoneira", "Travete", "Zig-zag industrial", "Doméstica", "Máquina de corte"]);
+    }
+    function validRef(d) {
+      return shape(d, ["nome", "empresa", "cargo", "telefone"]) &&
+      text(d.nome, 120) &&
+      text(d.empresa, 120) &&
+      text(d.cargo, 120) &&
+      text(d.telefone, 16);
+    }
+    function validNota(d) {
+      return shape(d, ["texto", "admin", "data"]) &&
+      text(d.texto, 500) &&
+      text(d.admin, 160) &&
+      text(d.data, 30) && d.texto.size()>0;
+    }
+    function validAvaliacao(m) {
+      return m is map && m.keys().hasOnly(['qualidade','velocidade','acabamento','organizacao','maquinas','produtividade']) &&
+        m.values().toSet().hasOnly([1,2,3,4,5]);
+    }
+    function validMeta(d) {
+      return d.status in ["Novo cadastro", "Em análise", "Pré-selecionada", "Entrevista agendada", "Teste de costura", "Aprovada", "Contratada", "Banco de talentos", "Não selecionada"] && d.favorito is bool &&
+      d.anotacoes is list && d.anotacoes.size() <= 5 &&
+      (d.anotacoes.size() <= 0 || validNota(d.anotacoes[0])) &&
+      (d.anotacoes.size() <= 1 || validNota(d.anotacoes[1])) &&
+      (d.anotacoes.size() <= 2 || validNota(d.anotacoes[2])) &&
+      (d.anotacoes.size() <= 3 || validNota(d.anotacoes[3])) &&
+      (d.anotacoes.size() <= 4 || validNota(d.anotacoes[4])) &&
+      validAvaliacao(d.avaliacao);
+    }
+    function validCreate(d,uid) {
+      return shape(d, ["personal", "endereco", "foto", "pecas", "maquinas", "perfil", "tempoFaixa", "tempoAnos", "consentDados", "consentContato", "code", "status", "favorito", "anotacoes", "avaliacao", "createdAt", "updatedAt"]) &&
+      d.code == 'CUR-'+uid && d.createdAt == request.time && d.updatedAt == request.time &&
+      d.status == 'Novo cadastro' && d.favorito == false && d.anotacoes == [] && d.avaliacao == {} &&
+      d.consentDados == true && d.consentContato is bool &&
+      validPersonal(d.personal) && validEndereco(d.endereco) &&
+      text(d.foto,180000) && (d.foto == '' || d.foto.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')) &&
+      validPecas(d.pecas) && validMaquinas(d.maquinas) &&
+      d.perfil in ["producao","sobmedida","ambos"] &&
+      d.tempoFaixa in ["","Menos de 1 ano","1 a 2 anos","3 a 5 anos","6 a 10 anos","11 a 20 anos","Mais de 20 anos"] &&
+      optionalNumber(d.tempoAnos,6);
+    }
+    function validDetalhes(d) {
+      let simNao = ["", "Sim", "Não"];
+      return shape(d, ["modelagemOutro", "pecasOutro", "maquinasOutro", "dataDisponivel", "pretensaoValor", "pretensaoDiaria", "pretensaoLivre", "prodEspecialidade", "outrasInfo", "modelagemSabe", "pretensaoTipo", "faccaoInteresse", "transporteMeio", "transporteVeiculo", "trabalhandoAtualmente", "disponivelImediato", "prodMetas", "prodPorPeca", "prodQuantidade", "faccaoMaquinasProprias", "faccaoEspaco", "faccaoVeiculo", "modelagemTipos", "formaTrabalho", "horarios", "faccaoQuais"]) &&
+      text(d.modelagemOutro, 120) &&
+      text(d.pecasOutro, 120) &&
+      text(d.maquinasOutro, 120) &&
+      text(d.pretensaoLivre, 500) &&
+      text(d.prodEspecialidade, 120) &&
+      text(d.outrasInfo, 2000) &&
+      optionalDate(d.dataDisponivel) &&
+      optionalNumber(d.pretensaoValor,12) &&
+      optionalNumber(d.pretensaoDiaria,12) &&
+      d.modelagemSabe in simNao &&
+      d.pretensaoTipo in ["", "Salário mensal", "Diária", "Por produção", "Por peça", "Empreitada", "A combinar"] &&
+      d.faccaoInteresse in ["", "Sim", "Não", "Talvez"] &&
+      d.transporteMeio in ["", "Ônibus", "Carro", "Moto", "Bicicleta", "A pé", "Aplicativo", "Outro"] &&
+      d.transporteVeiculo in ["", "Não", "Moto", "Carro", "Outro"] &&
+      d.trabalhandoAtualmente in simNao &&
+      d.disponivelImediato in simNao &&
+      d.prodMetas in simNao &&
+      d.prodPorPeca in simNao &&
+      d.prodQuantidade in simNao &&
+      d.faccaoMaquinasProprias in simNao &&
+      d.faccaoEspaco in simNao &&
+      d.faccaoVeiculo in simNao &&
+      allowedList(d.modelagemTipos,["Manual", "Industrial", "Sob medida", "Interpretação de moldes", "Ampliação/redução de moldes", "Digital", "Outro"]) &&
+      allowedList(d.formaTrabalho,["CLT", "Diária", "Empreitada", "Por produção / por peça", "Freelancer", "Facção em casa", "Meio período", "Período integral", "Indiferente"]) &&
+      allowedList(d.horarios,["Manhã", "Tarde", "Noite", "Horário comercial", "Meio período", "Integral", "Flexível"]) &&
+      allowedList(d.faccaoQuais,["Reta industrial", "Overlock", "Interlock", "Galoneira", "Colarete", "Colarete refiladeira", "Elastiqueira", "Duas agulhas", "Ombro a ombro", "Cortar viés", "Caseadeira", "Botoneira", "Travete", "Zig-zag industrial", "Doméstica", "Máquina de corte"]);
+    }
+    function validHistorico(d) { return shape(d, ["empregos", "referencias"]) && d.empregos is list && d.empregos.size() <= 3 &&
+      (d.empregos.size() <= 0 || validEmprego(d.empregos[0])) &&
+      (d.empregos.size() <= 1 || validEmprego(d.empregos[1])) &&
+      (d.empregos.size() <= 2 || validEmprego(d.empregos[2])) &&
+      d.referencias is list && d.referencias.size() <= 2 &&
+      (d.referencias.size() <= 0 || validRef(d.referencias[0])) &&
+      (d.referencias.size() <= 1 || validRef(d.referencias[1])); }
+    function adminUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','favorito','anotacoes','avaliacao','updatedAt']) &&
+        request.resource.data.updatedAt == request.time && validMeta(request.resource.data);
+    }
+    match /administradores/{uid} {
+      allow get: if isOwner(uid) && !isAnonymous();
+      allow list, create, update, delete: if false;
+    }
+    match /candidatas/{uid} {
+      allow create: if isOwner(uid) && isAnonymous() && validCreate(request.resource.data,uid) && existsAfter(/databases/$(database)/documents/detalhes/$(uid)) && !exists(/databases/$(database)/documents/detalhes/$(uid)) && existsAfter(/databases/$(database)/documents/historicos/$(uid)) && !exists(/databases/$(database)/documents/historicos/$(uid));
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && adminUpdate();
+    }
+    match /detalhes/{uid} {
+      allow create: if isOwner(uid) && isAnonymous() && validDetalhes(request.resource.data) &&
+        existsAfter(/databases/$(database)/documents/candidatas/$(uid)) && !exists(/databases/$(database)/documents/candidatas/$(uid));
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+    match /historicos/{uid} {
+      allow create: if isOwner(uid) && isAnonymous() && validHistorico(request.resource.data) &&
+        existsAfter(/databases/$(database)/documents/candidatas/$(uid)) && !exists(/databases/$(database)/documents/candidatas/$(uid));
+      allow read, delete: if isAdmin(); allow update: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
